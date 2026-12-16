@@ -21,12 +21,12 @@ def gen_schema(arg: Any) -> dict[str, Any]:
             "type": "array",
             "items": gen_schema(arg[0]) if len(arg) else {"type": "object"},
         }
+    elif isinstance(arg, bool):
+        return {"type": "boolean"}
     elif is_int or isinstance(arg, (int, float)):
         return {"type": "number"}
     elif isinstance(arg, str):
         return {"type": "string"}
-    elif isinstance(arg, bool):
-        return {"type": "boolean"}
     elif isinstance(arg, type(None)):
         return {"type": "string"}
     else:

@@ -35,7 +35,7 @@ class OasParameterType(lib.pydantic.CamelModel):
                 required=required,
             )
         else:
-            raise Exception(f"Invalid parameter: {arg}, expected: {regexp.pattern}")
+            raise ValueError(f"Invalid parameter: {arg}, expected: {regexp.pattern}")
 
 
 class OasInputType(lib.pydantic.CamelModel):

@@ -6,6 +6,7 @@ import yaml
 
 from .. import lib
 from . import clitypes
+from ._data import fail
 
 app = typer.Typer()
 
@@ -87,5 +88,13 @@ def oas_response():
 
 @app.command()
 def oas_parse_parameter():
-    for param in [clitypes.OasParameterType.parse(elm) for elm in lib.stdin.readlines()]:
-        typer.echo(json.dumps(param, ensure_ascii=False))
+    params = []
+    for line_number, line in enumerate(lib.stdin.readlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            params.append(clitypes.OasParameterType.parse(line))
+        except ValueError as exc:
+            fail(f"Line {line_number}: {exc}")
+    for param in params:
+        typer.echo(param.model_dump_json())

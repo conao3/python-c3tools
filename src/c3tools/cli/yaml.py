@@ -1,22 +1,16 @@
-import json
-import sys
-
-import jmespath
 import typer
 import yaml
+
+from ._data import Compact, Input, Query, echo_json, query_data
 
 app = typer.Typer()
 
 
 @app.command(name="json")
-def json_cli(query: str = typer.Option("@", help="JMESPath query")):
-    input = sys.stdin.read()
-    typer.echo(
-        json.dumps(jmespath.search(query, yaml.safe_load(input)), indent=2, ensure_ascii=False)
-    )
+def json_cli(query: Query = "@", input_path: Input = "-", compact: Compact = False):
+    echo_json(query_data("YAML", input_path, query), compact=compact, ensure_ascii=False)
 
 
 @app.command(name="yaml")
-def yaml_cli(query: str = typer.Option("@", help="JMESPath query")):
-    input = sys.stdin.read()
-    typer.echo(yaml.dump(jmespath.search(query, yaml.safe_load(input)), sort_keys=False, indent=2))
+def yaml_cli(query: Query = "@", input_path: Input = "-"):
+    typer.echo(yaml.dump(query_data("YAML", input_path, query), sort_keys=False, indent=2))

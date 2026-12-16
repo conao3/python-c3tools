@@ -1,33 +1,30 @@
-import json
-import sys
+from typing import Annotated
 
-import jmespath
 import typer
 import yaml
 
 from .. import lib
+from ._data import Compact, Input, Query, echo_json, query_data
 
 app = typer.Typer()
 
 
 @app.command(name="json")
-def json_cli(query: str = typer.Option("@", help="JMESPath query")):
-    input = sys.stdin.read()
-    typer.echo(json.dumps(jmespath.search(query, json.loads(input)), indent=2))
+def json_cli(query: Query = "@", input_path: Input = "-", compact: Compact = False):
+    echo_json(query_data("JSON", input_path, query), compact=compact, ensure_ascii=True)
 
 
 @app.command(name="yaml")
 def yaml_cli(
-    query: str = typer.Option("@", help="JMESPath query"),
-    indent_list: bool = typer.Option(False, "--indent-list", "-i", help="Indent lists"),
+    query: Query = "@",
+    indent_list: Annotated[bool, typer.Option("--indent-list", "-i", help="Indent lists")] = False,
+    input_path: Input = "-",
 ):
-    input = sys.stdin.read()
-    dct = jmespath.search(query, json.loads(input))
-
+    data = query_data("JSON", input_path, query)
     if indent_list:
         typer.echo(
             yaml.dump(
-                dct,
+                data,
                 Dumper=lib.yaml.ListIndentDumper,
                 sort_keys=False,
                 indent=2,
@@ -35,4 +32,4 @@ def yaml_cli(
             )
         )
     else:
-        typer.echo(yaml.dump(dct, sort_keys=False, indent=2))
+        typer.echo(yaml.dump(data, sort_keys=False, indent=2))

@@ -13,7 +13,7 @@ A collection of command-line utilities for everyday development tasks. Built wit
 ## Features
 
 - **JSON/YAML Processing** - Transform and query data using JMESPath expressions
-- **String Manipulation** - Convert between naming conventions (camelCase, PascalCase)
+- **String Manipulation** - Capitalize words from underscore- or delimiter-separated text
 - **Random Generation** - Generate UUIDs and random character strings
 - **OpenAPI Utilities** - Generate OpenAPI schemas from sample data
 
@@ -46,6 +46,9 @@ echo '{"items": [1, 2, 3]}' | c3tools json json --query "items[0]"
 
 # Convert JSON to YAML
 echo '{"name": "example"}' | c3tools json yaml
+
+# Read a file and emit a compact JSON result
+c3tools json json --input payload.json --query 'items' --compact
 ```
 
 ### YAML Processing
@@ -58,19 +61,28 @@ echo 'name: example' | c3tools yaml json
 
 # Query YAML data
 echo 'items: [1, 2, 3]' | c3tools yaml yaml --query "items"
+
+# Read YAML from a file and emit compact JSON
+c3tools yaml json -f config.yaml --compact
 ```
+
+All four conversions read standard input by default. Use `--input PATH` (short `-f`) to read
+a UTF-8 file, or pass `-` as the input path to read standard input explicitly. JSON output is
+pretty-printed unless you pass `--compact`. Errors are reported on standard error, with a
+nonzero exit status and no conversion result on standard output.
 
 ### String Transformation
 
-Convert strings between different naming conventions:
+Capitalize underscore-separated words with the legacy `camel` command, or split on hyphens,
+underscores, and spaces with `pascal`:
 
 ```bash
-# Convert to camelCase
-echo "hello_world" | c3tools string camel
-# Output: helloWorld
+# Capitalize underscore-separated words
+printf '%s' 'hello_world' | c3tools string camel
+# Output: HelloWorld
 
-# Convert to PascalCase
-echo "hello_world" | c3tools string pascal
+# Convert delimiter-separated words to PascalCase
+printf '%s' 'hello-world' | c3tools string pascal
 # Output: HelloWorld
 ```
 
@@ -95,8 +107,10 @@ Generate OpenAPI components from sample data:
 # Generate response schema from JSON
 echo '{"id": 1, "name": "test"}' | c3tools glams oas-response
 
-# Parse and format parameters
-echo 'id:path:string' | c3tools glams oas-parse-parameter
+# Parse a parameter to JSON Lines, then build the OpenAPI parameter schema
+printf '%s\n' 'id: 42 // Identifier' |
+  c3tools glams oas-parse-parameter |
+  c3tools glams oas-parameter
 ```
 
 ## Requirements
@@ -110,12 +124,14 @@ echo 'id:path:string' | c3tools glams oas-parse-parameter
 # Install development dependencies
 poetry install
 
-# Format code
-poetry run black src/
-poetry run isort src/
+# Run offline unit and CLI tests
+make test
 
-# Lint
-poetry run flake8 src/
+# Check tests, formatting, and lint
+make check
+
+# Format code
+make format
 ```
 
 ## License
