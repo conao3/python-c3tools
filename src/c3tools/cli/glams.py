@@ -20,7 +20,7 @@ def oas():
         "paths": {
             inpt.endpoint: {
                 "get": {
-                    "summary": "",
+                    "summary": inpt.summary,
                     "tags": inpt.tags,
                     "responses": {
                         "200": {
@@ -41,7 +41,7 @@ def oas():
                     },
                     "parameters": [
                         (
-                            elm.model_dump()
+                            lib.openapi.gen_parameter(elm.model_dump())
                             if isinstance(elm, clitypes.OasParameterType)
                             else (
                                 {

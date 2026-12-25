@@ -80,7 +80,7 @@ Invalid type:
         if "endpoint_main" in values:
             return values
 
-        endpoint_regexp = re.compile(r"/?(.*)(?:_getData)?")
+        endpoint_regexp = re.compile(r"/?(.*?)(?:_getData)?$")
         if m := re.match(endpoint_regexp, values["Endpoint"]):
             values["endpoint_main"] = m.groups()[0]
         else:

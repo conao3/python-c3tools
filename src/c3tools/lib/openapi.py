@@ -33,26 +33,15 @@ def gen_schema(arg: Any) -> dict[str, Any]:
         raise Exception(f"Unknown type: {arg}")
 
 
-def gen_parameter_schema(arg: list[dict[str, Any]]) -> dict[str, Any]:
-    def gen_parameter_schema_1(arg: dict[str, Any]) -> dict[str, Any]:
-        return dict(
-            {"schema": gen_schema(arg["example"]), "in": "query", "name": arg["name"]},
-            **(
-                {
-                    "description": arg.get("description", ""),
-                }
-                if arg.get("description")
-                else {}
-            ),
-            **(
-                {
-                    "required": arg["required"],
-                }
-                if arg.get("required")
-                else {}
-            ),
-        )
+def gen_parameter(arg: dict[str, Any]) -> dict[str, Any]:
+    return dict(
+        {"schema": gen_schema(arg["example"]), "in": "query", "name": arg["name"]},
+        **({"description": arg["description"]} if arg.get("description") else {}),
+        **({"required": arg["required"]} if arg.get("required") else {}),
+    )
 
+
+def gen_parameter_schema(arg: list[dict[str, Any]]) -> dict[str, Any]:
     return {
-        "parameters": [gen_parameter_schema_1(elm) for elm in arg],
+        "parameters": [gen_parameter(elm) for elm in arg],
     }

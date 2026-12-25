@@ -14,7 +14,7 @@ def uuid():
 
 @app.command()
 def chars(
-    length: int = typer.Option(..., help="Length of the string"),
+    length: int = typer.Option(..., min=0, help="Length of the string"),
     prefix: str = typer.Option(""),
     suffix: str = typer.Option(""),
 ):

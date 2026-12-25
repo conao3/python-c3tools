@@ -35,7 +35,7 @@ def query_data(source: Literal["JSON", "YAML"], input_path: str, query: str) -> 
 
     try:
         return jmespath.search(query, data)
-    except JMESPathError as exc:
+    except (JMESPathError, TypeError, ValueError) as exc:
         fail(f"Invalid JMESPath query: {exc}")
 
 
@@ -46,6 +46,7 @@ def echo_json(value: Any, *, compact: bool, ensure_ascii: bool) -> None:
             indent=None if compact else 2,
             separators=(",", ":") if compact else None,
             ensure_ascii=ensure_ascii,
+            allow_nan=False,
         )
     except (TypeError, ValueError) as exc:
         fail(f"Could not represent result as JSON: {exc}")

@@ -171,3 +171,71 @@ class CliTests(unittest.TestCase):
                 "list": {"type": "array", "items": {"type": "boolean"}},
             },
         )
+
+    def test_non_finite_numbers_are_rejected_in_json_output(self):
+        cases = (("yaml", "value: .nan"), ("yaml", "value: -.inf"), ("json", '{"value": 1e999}'))
+        for source, document in cases:
+            with self.subTest(source=source, document=document):
+                result = self.invoke(source, "json", stdin=document)
+                self.assert_error(result, "Could not represent result as JSON")
+
+    def test_query_evaluation_errors_use_stderr(self):
+        for query in ("items[::0]", "to_number(date)"):
+            with self.subTest(query=query):
+                result = self.invoke(
+                    "yaml", "json", "--query", query, stdin="items: [1]\ndate: 2026-01-01\n"
+                )
+                self.assert_error(result, "Invalid JMESPath query")
+
+    def test_random_chars_length(self):
+        result = self.invoke(
+            "random", "chars", "--length", "8", "--prefix", "a_", "--suffix", "_z"
+        )
+        self.assert_success(result)
+        self.assertRegex(result.stdout, r"\Aa_[0-9a-f]{8}_z\n\Z")
+
+        result = self.invoke("random", "chars", "--length", "-1")
+        self.assertEqual(result.exit_code, 2)
+        self.assertEqual(result.stdout, "")
+
+    def test_glams_oas_generates_openapi_operation(self):
+        document = """\
+Summary: List users
+Tags: [users]
+Endpoint: {endpoint}
+Params: |
+  id: 42 // Identifier *必須
+  label: // Display name
+  dataRowNum: 10 // Rows
+Response: {{id: 1}}
+"""
+        for endpoint in ("/user_list_getData", "/user_list"):
+            with self.subTest(endpoint=endpoint):
+                result = self.invoke("glams", "oas", stdin=document.format(endpoint=endpoint))
+                self.assert_success(result)
+                output = json.loads(result.stdout)
+                operation = output["paths"][endpoint]["get"]
+                self.assertEqual(operation["summary"], "List users")
+                self.assertEqual(operation["tags"], ["users"])
+                self.assertEqual(
+                    operation["parameters"],
+                    [
+                        {
+                            "schema": {"type": "number"},
+                            "in": "query",
+                            "name": "id",
+                            "description": "Identifier",
+                            "required": True,
+                        },
+                        {
+                            "schema": {"type": "string"},
+                            "in": "query",
+                            "name": "label",
+                            "description": "Display name",
+                        },
+                        {"$ref": "#/components/parameters/dataRowNum"},
+                    ],
+                )
+                content = operation["responses"]["200"]["content"]["application/json"]
+                self.assertEqual(content["schema"], {"$ref": "#/components/schemas/UserList"})
+                self.assertEqual(list(output["components"]["schemas"]), ["UserList"])
