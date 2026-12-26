@@ -1,0 +1,54 @@
+{
+  "scope": "Full review of all 18 source modules and tests/test_cli.py at 3361dac7da601060eeba99c67f422b5ed9a71d56. Locations are relative to src/c3tools. Stage 1 findings await independent review.",
+  "tests": "All 17 tests exercise observable behavior. No unconditional passes, fixed sleeps or victim processes. The two query error loops exercise different failure modes. No confirmed dead legacy paths. The camel command and numeric string inference have documented or tested behavior.",
+  "findings": [
+    {
+      "id": 1,
+      "category": "bug",
+      "location": "cli/clitypes.py:84",
+      "evidence": "OasInputType(summary='a', tags=[], endpoint='/test', params=[], response={}) raises KeyError('Endpoint') despite validate_by_name=True. The pre-validator only reads the alias when deriving endpoint_main."
+    },
+    {
+      "id": 2,
+      "category": "bug",
+      "location": "cli/clitypes.py:63",
+      "evidence": "With Summary='a', Tags=[], Endpoint='/test' and Response={}, Params=[OasRefParameterType(ref='x')] raises ValidationError. The list pre-validator excludes the reference type declared in the union."
+    },
+    {
+      "id": 3,
+      "category": "bug",
+      "location": "cli/_data.py:44",
+      "evidence": "Passing YAML `1: number` and `\"1\": string` on separate lines to `yaml json` succeeds with two JSON keys named `1`. Loading the result with json.loads loses the first value."
+    },
+    {
+      "id": 4,
+      "category": "repeated comment",
+      "location": "lib/openapi.py:8",
+      "evidence": "The int parsing comment restates the conversion. Successful int(arg) already returns an int, so the isinstance check adds no information."
+    },
+    {
+      "id": 5,
+      "category": "redundant wrapper",
+      "location": "lib/subr.py:12",
+      "evidence": "keep_if negates the predicate before remove_if negates it again. A direct filtering comprehension expresses the same predicate."
+    },
+    {
+      "id": 6,
+      "category": "duplicate logic",
+      "location": "cli/json.py:35, cli/yaml.py:16",
+      "evidence": "Both default YAML output paths call typer.echo on yaml.dump with sort_keys=False and indent=2. Preserve the separate list indentation mode and trailing newline behavior."
+    },
+    {
+      "id": 7,
+      "category": "unused internally",
+      "location": "lib/subr.py:4-45",
+      "evidence": "identity, remove, some, every and find have no internal callers. Only the latter three use some_if, every_if and find_if respectively. Public imports remain possible. External use is unknown."
+    },
+    {
+      "id": 8,
+      "category": "shadowed export",
+      "location": "cli/__init__.py:1-5",
+      "evidence": "Five imports assign app to the same name. Only the YAML app survives there. main.py relies on all five module imports for registration, so dropping the imports would break startup."
+    }
+  ]
+}

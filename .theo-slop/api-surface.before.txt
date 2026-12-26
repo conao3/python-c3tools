@@ -1,0 +1,127 @@
+c3tools = c3tools.main:app
+json json | yaml json   [--query @] [--input/-f -] [--compact]
+json yaml               [--query @] [--input/-f -] [--indent-list/-i]
+yaml yaml               [--query @] [--input/-f -]
+random uuid
+random chars --length N (N >= 0) [--prefix TEXT] [--suffix TEXT]
+string camel | string pascal
+glams oas | glams oas-parameter | glams oas-response | glams oas-parse-parameter
+
+Python declarations (private modules excluded)
+
+src/c3tools/__init__.py
+
+src/c3tools/cli/__init__.py
+from .glams import app
+from .json import app
+from .random import app
+from .string import app
+from .yaml import app
+
+src/c3tools/cli/clitypes.py
+class OasRefParameterType(lib.pydantic.CamelModel):
+    ref: str
+class OasParameterType(lib.pydantic.CamelModel):
+    name: str
+    example: Optional[str]
+    description: str
+    required: bool
+
+    @classmethod
+    def parse(cls, arg: str) -> 'OasParameterType':
+        ...
+class OasInputType(lib.pydantic.CamelModel):
+    summary: str = pydantic.Field(...)
+    tags: list[str] = pydantic.Field(...)
+    endpoint: str = pydantic.Field(...)
+    endpoint_main: str = pydantic.Field(...)
+    params: list[OasParameterType | OasRefParameterType] = pydantic.Field(...)
+    response: dict[str, Any] = pydantic.Field(...)
+
+    @pydantic.field_validator('params', mode='before')
+    @classmethod
+    def validate_params(cls, v) -> list[OasParameterType | OasRefParameterType]:
+        ...
+
+    @pydantic.model_validator(mode='before')
+    @classmethod
+    def root_validator(cls, values) -> dict[str, Any]:
+        ...
+
+src/c3tools/cli/glams.py
+app = typer.Typer()
+def oas():
+def oas_parameter():
+def oas_response():
+def oas_parse_parameter():
+
+src/c3tools/cli/json.py
+app = typer.Typer()
+def json_cli(query: Query='@', input_path: Input='-', compact: Compact=False):
+def yaml_cli(query: Query='@', indent_list: Annotated[bool, typer.Option('--indent-list', '-i', help='Indent lists')]=False, input_path: Input='-'):
+
+src/c3tools/cli/random.py
+app = typer.Typer()
+def uuid():
+def chars(length: int=typer.Option(..., min=0, help='Length of the string'), prefix: str=typer.Option(''), suffix: str=typer.Option('')):
+
+src/c3tools/cli/string.py
+app = typer.Typer()
+def camel():
+def pascal():
+
+src/c3tools/cli/yaml.py
+app = typer.Typer()
+def json_cli(query: Query='@', input_path: Input='-', compact: Compact=False):
+def yaml_cli(query: Query='@', input_path: Input='-'):
+
+src/c3tools/lib/__init__.py
+from . import openapi
+from . import pydantic
+from . import random
+from . import stdin
+from . import string
+from . import subr
+from . import yaml
+
+src/c3tools/lib/openapi.py
+def gen_schema(arg: Any) -> dict[str, Any]:
+def gen_parameter(arg: dict[str, Any]) -> dict[str, Any]:
+def gen_parameter_schema(arg: list[dict[str, Any]]) -> dict[str, Any]:
+
+src/c3tools/lib/pydantic.py
+class CamelModel(pydantic.BaseModel):
+    model_config = pydantic.ConfigDict(alias_generator=string.camel, validate_by_name=True, use_enum_values=True)
+
+src/c3tools/lib/random.py
+def uuid4() -> str:
+def chars(length: int, population=string.ascii_lowercase + string.digits) -> str:
+
+src/c3tools/lib/stdin.py
+def readlines() -> list[str]:
+
+src/c3tools/lib/string.py
+def camel(arg: str) -> str:
+def pascal(arg: str) -> str:
+
+src/c3tools/lib/subr.py
+def identity(elm: Any) -> Any:
+def remove_if(pred: Callable[[Any], bool], seq: list[Any]) -> list[Any]:
+def keep_if(pred: Callable[[Any], bool], seq: list[Any]) -> list[Any]:
+def some_if(pred: Callable[[Any], bool], seq: list[Any]) -> bool:
+def every_if(pred: Callable[[Any], bool], seq: list[Any]) -> bool:
+def find_if(pred: Callable[[Any], bool], seq, default=None):
+def remove(elt: Any, seq: list[Any]) -> list[Any]:
+def keep(seq: list[Any]):
+def some(seq: list[Any]):
+def every(seq: list[Any]):
+def find(elt: Any, seq: list[Any], default=None):
+
+src/c3tools/lib/yaml.py
+class ListIndentDumper(yaml.Dumper):
+
+    def increase_indent(self, flow=False, indentless=False):
+        ...
+
+src/c3tools/main.py
+app = typer.Typer()

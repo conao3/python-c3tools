@@ -1,0 +1,23 @@
+{
+  "base": "3361dac7da601060eeba99c67f422b5ed9a71d56",
+  "environment": "Codex Cloud Linux, CPython 3.12.14, Poetry 2.5.3, poetry.lock",
+  "command": "make test",
+  "tests_per_run": 17,
+  "successful_runs": 10,
+  "failures": 0,
+  "flakes_observed": 0,
+  "wall_seconds": [
+    2.106039,
+    1.545512,
+    1.447649,
+    1.607359,
+    1.329599,
+    2.06683,
+    1.895353,
+    1.50336,
+    1.217274,
+    1.068708
+  ],
+  "median_seconds": 1.524436,
+  "mean_seconds": 1.5787683
+}
