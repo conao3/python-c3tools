@@ -10,7 +10,7 @@ def remove_if(pred: Callable[[Any], bool], seq: list[Any]) -> list[Any]:
 
 
 def keep_if(pred: Callable[[Any], bool], seq: list[Any]) -> list[Any]:
-    return remove_if(lambda elm: not pred(elm), seq)
+    return [elm for elm in seq if pred(elm)]
 
 
 def some_if(pred: Callable[[Any], bool], seq: list[Any]) -> bool:

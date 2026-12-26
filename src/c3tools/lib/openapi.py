@@ -5,8 +5,8 @@ def gen_schema(arg: Any) -> dict[str, Any]:
     is_int = False
     if isinstance(arg, str):
         try:
-            # try parse arg as int
-            is_int = isinstance(int(arg), int)
+            int(arg)
+            is_int = True
         except ValueError:
             pass
 

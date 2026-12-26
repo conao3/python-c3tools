@@ -60,10 +60,12 @@ class OasInputType(lib.pydantic.CamelModel):
             ]
 
         if isinstance(v, list):
-            if errval := lib.subr.keep_if(lambda elm: not isinstance(elm, OasParameterType), v):
+            if errval := lib.subr.keep_if(
+                lambda elm: not isinstance(elm, (OasParameterType, OasRefParameterType)), v
+            ):
                 raise ValueError(f"""\
 Invalid type:
-    expected: list[OasParameterType]
+    expected: list[OasParameterType | OasRefParameterType]
     got: {[str(type(elm)) for elm in errval]}
     got[raw]: {list(errval)} {len(errval)}
 """)
@@ -71,7 +73,8 @@ Invalid type:
             return v
 
         raise ValueError(
-            f"Invalid type: expected: list[OasParameterType] or str, got: {type(v)}, raw: {v}"
+            "Invalid type: expected: list[OasParameterType | OasRefParameterType] or str, "
+            f"got: {type(v)}, raw: {v}"
         )
 
     @pydantic.model_validator(mode="before")
@@ -80,12 +83,14 @@ Invalid type:
         if "endpoint_main" in values:
             return values
 
+        # Pydantic prefers the alias when both the alias and the field name are given.
+        key = "endpoint" if "endpoint" in values and "Endpoint" not in values else "Endpoint"
         endpoint_regexp = re.compile(r"/?(.*?)(?:_getData)?$")
-        if m := re.match(endpoint_regexp, values["Endpoint"]):
+        if m := re.match(endpoint_regexp, values[key]):
             values["endpoint_main"] = m.groups()[0]
         else:
             raise Exception(
-                f"Invalid endpoint: {values['Endpoint']}, expected: {endpoint_regexp.pattern}"
+                f"Invalid endpoint: {values[key]}, expected: {endpoint_regexp.pattern}"
             )
 
         return values

@@ -39,6 +39,14 @@ def query_data(source: Literal["JSON", "YAML"], input_path: str, query: str) -> 
         fail(f"Invalid JMESPath query: {exc}")
 
 
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> None:
+    seen = set()
+    for key, _ in pairs:
+        if key in seen:
+            raise ValueError(f"Multiple keys encode as {json.dumps(key)}")
+        seen.add(key)
+
+
 def echo_json(value: Any, *, compact: bool, ensure_ascii: bool) -> None:
     try:
         rendered = json.dumps(
@@ -48,6 +56,8 @@ def echo_json(value: Any, *, compact: bool, ensure_ascii: bool) -> None:
             ensure_ascii=ensure_ascii,
             allow_nan=False,
         )
+        # Encoding turns keys such as 1 and "1" into the same JSON name.
+        json.loads(rendered, object_pairs_hook=_reject_duplicate_keys)
     except (TypeError, ValueError) as exc:
         fail(f"Could not represent result as JSON: {exc}")
     typer.echo(rendered)

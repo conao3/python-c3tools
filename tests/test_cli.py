@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 import yaml
 from typer.testing import CliRunner
 
+from c3tools.cli import clitypes
 from c3tools.main import app
 
 
@@ -118,6 +119,48 @@ class CliTests(unittest.TestCase):
     def test_yaml_only_data_reports_json_encoding_error(self):
         result = self.invoke("yaml", "json", stdin="date: 2026-01-01\n")
         self.assert_error(result, "Could not represent result as JSON")
+
+    def test_colliding_json_keys_are_rejected(self):
+        for document in ('1: a\n"1": b\n', 'items:\n  - {true: a, "true": b}\n'):
+            for options in ((), ("--compact",)):
+                with self.subTest(document=document, options=options):
+                    result = self.invoke("yaml", "json", *options, stdin=document)
+                    self.assert_error(result, "Could not represent result as JSON")
+
+    def test_noncolliding_keys_and_queries_still_convert_to_json(self):
+        cases = (
+            ("@", "1: a\nnull: b\n", '{"1":"a","null":"b"}\n'),
+            ("ok", 'bad: {1: a, "1": b}\nok: 2\n', "2\n"),
+        )
+        for query, document, expected in cases:
+            with self.subTest(query=query):
+                result = self.invoke("yaml", "json", "--compact", "--query", query, stdin=document)
+                self.assert_success(result)
+                self.assertEqual(result.stdout, expected)
+
+    def test_oas_input_derives_endpoint_main_from_alias_or_field_name(self):
+        common = {"summary": "a", "tags": [], "params": [], "response": {}}
+        cases = (
+            ({"endpoint": "/test_getData"}, "test"),
+            ({"Endpoint": "/test"}, "test"),
+            ({"Endpoint": "/alias", "endpoint": "/name"}, "alias"),
+            ({"endpoint": "/test", "endpoint_main": "custom"}, "custom"),
+        )
+        for fields, expected in cases:
+            with self.subTest(fields=fields):
+                value = clitypes.OasInputType(**common, **fields)
+                self.assertEqual(value.endpoint_main, expected)
+                self.assertEqual(value.endpoint, fields.get("Endpoint", fields.get("endpoint")))
+
+    def test_oas_input_accepts_reference_instances_but_not_mappings(self):
+        common = {"Summary": "a", "Tags": [], "Endpoint": "/test", "Response": {}}
+        params = clitypes.OasInputType(
+            **common, Params="id: 1 // ID\ndataRowNum: 10 // Rows"
+        ).params
+        self.assertIsInstance(params[1], clitypes.OasRefParameterType)
+        self.assertEqual(clitypes.OasInputType(**common, Params=params).params, params)
+        with self.assertRaises(ValueError):
+            clitypes.OasInputType(**common, Params=[{"ref": "x"}])
 
     def test_glams_parameter_parser_emits_json_lines_that_feed_schema_generation(self):
         result = self.invoke(
